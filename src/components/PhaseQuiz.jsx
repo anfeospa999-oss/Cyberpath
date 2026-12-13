@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Award, CheckCircle2, AlertCircle, RotateCcw } from 'lucide-react';
 
+const KEYCAPS = ['A', 'B', 'C', 'D'];
+
 export default function PhaseQuiz({ quiz, savedResult, onSaveQuizAttempt }) {
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [submittedAttempt, setSubmittedAttempt] = useState(null);
@@ -56,46 +58,70 @@ export default function PhaseQuiz({ quiz, savedResult, onSaveQuizAttempt }) {
   }
 
   return (
-    <form className="quiz-panel" onSubmit={handleSubmit}>
-      <div className="quiz-status-bar">
-        <div>
-          <strong>{quiz.title}</strong>
-          <div className="phase-breakdown">
-            Mínimo para aprobar: {passingScore}/{totalQuestions} (80%)
+    <form className="quiz-container" onSubmit={handleSubmit}>
+      <div className="quiz-header-panel">
+        <div className="quiz-header-top">
+          <div>
+            <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.02rem' }}>
+              {quiz.title}
+            </strong>
+            <div className="eyebrow-meta">
+              Aprobación mínima: <span className="mono-num">{passingScore}/{totalQuestions} (80%)</span>
+            </div>
           </div>
+
+          {alreadyPassed ? (
+            <span className="status-chip is-accent">
+              <Award size={14} strokeWidth={1.65} />
+              Aprobada · Mejor puntaje: {savedResult.score}/{savedResult.total}
+            </span>
+          ) : savedResult ? (
+            <span className="status-chip">
+              Último intento: {savedResult.score}/{savedResult.total}
+            </span>
+          ) : (
+            <span className="status-chip">Pendiente</span>
+          )}
         </div>
 
-        {alreadyPassed ? (
-          <span className="pill pill-success">
-            <Award size={14} />
-            Aprobada · Mejor puntaje: {savedResult.score}/{savedResult.total}
-          </span>
-        ) : savedResult ? (
-          <span className="pill">
-            Último intento guardado: {savedResult.score}/{savedResult.total}
-          </span>
-        ) : (
-          <span className="pill">Pendiente</span>
-        )}
+        <div className="quiz-segments" aria-label="Progreso de preguntas">
+          {quiz.questions.map((question) => {
+            const chosen = selectedAnswers[question.id];
+            let segClass = 'quiz-segment';
+            if (submittedAttempt) {
+              segClass += chosen === question.correctIndex ? ' is-correct' : ' is-wrong';
+            } else if (chosen !== undefined) {
+              segClass += ' is-answered';
+            }
+            return <div key={question.id} className={segClass} />;
+          })}
+        </div>
       </div>
 
       {submittedAttempt && (
         <div
-          className={`alert ${submittedAttempt.passed ? 'alert-success' : 'alert-warning'}`}
+          className={`notice-banner ${submittedAttempt.passed ? 'is-accent' : 'is-warning'}`}
           role="status"
         >
-          {submittedAttempt.passed ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+          {submittedAttempt.passed ? (
+            <CheckCircle2 size={18} strokeWidth={1.65} />
+          ) : (
+            <AlertCircle size={18} strokeWidth={1.65} />
+          )}
           <div>
             <strong>
-              Resultado del intento: {submittedAttempt.score}/{submittedAttempt.total} (
-              {Math.round((submittedAttempt.score / submittedAttempt.total) * 100)}%)
+              Resultado del intento:{' '}
+              <span className="mono-num">
+                {submittedAttempt.score}/{submittedAttempt.total} (
+                {Math.round((submittedAttempt.score / submittedAttempt.total) * 100)}%)
+              </span>
             </strong>{' '}
             —{' '}
             {submittedAttempt.passed
-              ? '¡Evaluación aprobada! Revisa las explicaciones abajo para reforzar.'
-              : `Necesitas al menos ${passingScore}/${submittedAttempt.total} para aprobar. Lee las explicaciones e inténtalo de nuevo.`}
+              ? 'Evaluación aprobada. Revisa las explicaciones para consolidar los conceptos.'
+              : `Necesitas al menos ${passingScore}/${submittedAttempt.total} para aprobar. Revisa las explicaciones y vuelve a intentarlo.`}
             {alreadyPassed && !submittedAttempt.passed && (
-              <div>
+              <div style={{ marginTop: '0.25rem' }}>
                 Tu estado previo de evaluación <strong>Aprobada</strong> se mantiene intacto.
               </div>
             )}
@@ -103,71 +129,78 @@ export default function PhaseQuiz({ quiz, savedResult, onSaveQuizAttempt }) {
         </div>
       )}
 
-      {quiz.questions.map((question, qIndex) => {
-        const chosenIndex = selectedAnswers[question.id];
-        const isCorrect = chosenIndex === question.correctIndex;
+      <div>
+        {quiz.questions.map((question, qIndex) => {
+          const chosenIndex = selectedAnswers[question.id];
+          const isCorrect = chosenIndex === question.correctIndex;
 
-        return (
-          <div key={question.id} className="quiz-question-card">
-            <p className="quiz-question-title">
-              {qIndex + 1}. {question.prompt}
-            </p>
+          return (
+            <div key={question.id} className="quiz-question-block">
+              <p className="quiz-q-prompt">
+                <span className="quiz-q-num">0{qIndex + 1}</span>
+                {question.prompt}
+              </p>
 
-            <div className="quiz-options">
-              {question.options.map((optionText, optIdx) => {
-                const isSelected = chosenIndex === optIdx;
-                let optionClass = 'quiz-option';
+              <div className="quiz-options-list">
+                {question.options.map((optionText, optIdx) => {
+                  const isSelected = chosenIndex === optIdx;
+                  let rowClass = 'quiz-option-row';
 
-                if (submittedAttempt) {
-                  if (optIdx === question.correctIndex) {
-                    optionClass += ' is-correct';
-                  } else if (isSelected && optIdx !== question.correctIndex) {
-                    optionClass += ' is-wrong';
+                  if (submittedAttempt) {
+                    if (optIdx === question.correctIndex) {
+                      rowClass += ' is-correct';
+                    } else if (isSelected && optIdx !== question.correctIndex) {
+                      rowClass += ' is-wrong';
+                    }
+                  } else if (isSelected) {
+                    rowClass += ' is-selected';
                   }
-                } else if (isSelected) {
-                  optionClass += ' is-selected';
-                }
 
-                return (
-                  <label key={optIdx} className={optionClass}>
-                    <input
-                      type="radio"
-                      name={`quiz-${quiz.id}-${question.id}`}
-                      checked={isSelected}
-                      disabled={Boolean(submittedAttempt)}
-                      onChange={() => handleSelectOption(question.id, optIdx)}
-                    />
-                    <span>{optionText}</span>
-                  </label>
-                );
-              })}
-            </div>
-
-            {submittedAttempt && (
-              <div className={`quiz-explanation ${isCorrect ? 'is-correct' : 'is-wrong'}`}>
-                <strong>{isCorrect ? 'Correcto:' : 'Incorrecto:'}</strong> {question.explanation}
+                  return (
+                    <label key={optIdx} className={rowClass}>
+                      <input
+                        type="radio"
+                        className="sr-only"
+                        name={`quiz-${quiz.id}-${question.id}`}
+                        checked={isSelected}
+                        disabled={Boolean(submittedAttempt)}
+                        onChange={() => handleSelectOption(question.id, optIdx)}
+                      />
+                      <span className="quiz-keycap" aria-hidden="true">
+                        {KEYCAPS[optIdx] ?? optIdx + 1}
+                      </span>
+                      <span>{optionText}</span>
+                    </label>
+                  );
+                })}
               </div>
-            )}
-          </div>
-        );
-      })}
+
+              {submittedAttempt && (
+                <div className={`quiz-explanation-box ${isCorrect ? '' : 'is-wrong'}`}>
+                  <strong>{isCorrect ? 'Correcto:' : 'Incorrecto:'}</strong> {question.explanation}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       {validationMsg && (
-        <div className="alert alert-error" role="alert">
-          <AlertCircle size={18} />
+        <div className="notice-banner is-danger" role="alert">
+          <AlertCircle size={18} strokeWidth={1.65} />
           <span>{validationMsg}</span>
         </div>
       )}
 
-      <div className="lab-actions">
+      <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
         {!submittedAttempt ? (
           <button type="submit" className="btn btn-primary">
-            <CheckCircle2 size={16} />
+            <CheckCircle2 size={16} strokeWidth={1.65} />
             Calificar evaluación
           </button>
         ) : (
           <button type="button" className="btn" onClick={handleRetry}>
-            <RotateCcw size={16} />
+            <RotateCcw size={16} strokeWidth={1.65} />
             Reintentar evaluación
           </button>
         )}

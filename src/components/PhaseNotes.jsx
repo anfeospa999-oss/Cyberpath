@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, ChevronDown, ChevronRight } from 'lucide-react';
+
+function countWords(text) {
+  const trimmed = (text || '').trim();
+  if (!trimmed) {
+    return 0;
+  }
+  return trimmed.split(/\s+/).length;
+}
 
 export default function PhaseNotes({ phase, noteText, onChangeNote }) {
   const [justSaved, setJustSaved] = useState(false);
+  const [guidesOpen, setGuidesOpen] = useState(true);
 
   useEffect(() => {
     if (!justSaved) {
@@ -27,39 +36,57 @@ export default function PhaseNotes({ phase, noteText, onChangeNote }) {
     setJustSaved(true);
   }
 
+  const words = countWords(noteText);
+
   return (
-    <div className="notes-panel">
-      <div className="guide-questions-box">
-        <div className="guide-questions-header">
-          <strong>Preguntas guía de esta fase</strong>
+    <div className="notebook-container">
+      <div className="guide-accordion">
+        <div className="guide-accordion-header">
+          <button
+            type="button"
+            className="guide-toggle-btn"
+            aria-expanded={guidesOpen}
+            onClick={() => setGuidesOpen((prev) => !prev)}
+          >
+            {guidesOpen ? (
+              <ChevronDown size={15} strokeWidth={1.65} />
+            ) : (
+              <ChevronRight size={15} strokeWidth={1.65} />
+            )}
+            <span>Preguntas guía de la fase ({phase.guideQuestions.length})</span>
+          </button>
+
           <button type="button" className="btn btn-sm" onClick={handleInsertTemplate}>
-            <Copy size={14} />
-            Copiar preguntas guía al cuaderno
+            <Copy size={13} strokeWidth={1.65} />
+            Insertar en el cuaderno
           </button>
         </div>
-        <ol className="guide-questions-list">
-          {phase.guideQuestions.map((question, idx) => (
-            <li key={idx}>{question}</li>
-          ))}
-        </ol>
+
+        {guidesOpen && (
+          <ol className="guide-questions">
+            {phase.guideQuestions.map((question, idx) => (
+              <li key={idx}>{question}</li>
+            ))}
+          </ol>
+        )}
       </div>
 
       <label htmlFor={`notes-${phase.id}`} className="sr-only">
-        Apuntes personales para {phase.title}
+        Cuaderno de apuntes para {phase.title}
       </label>
       <textarea
         id={`notes-${phase.id}`}
-        className="notes-textarea"
+        className="notebook-editor"
         value={noteText}
         onChange={handleTextChange}
-        placeholder="Escribe aquí tus resúmenes, comandos útiles o respuestas a las preguntas guía..."
+        placeholder="Escribe aquí tus apuntes de campo, comandos clave o respuestas con tus propias palabras..."
       />
 
-      <div className="notes-status">
-        <span>Los apuntes se guardan por fase en tu navegador.</span>
-        <span className="autosave-badge" aria-live="polite">
-          <Check size={14} />
-          {justSaved ? 'Guardado hace un instante' : 'Autoguardado localmente'}
+      <div className="notebook-footer">
+        <span>{words} {words === 1 ? 'palabra' : 'palabras'}</span>
+        <span className="autosave-pill" aria-live="polite">
+          <Check size={14} strokeWidth={1.8} />
+          {justSaved ? 'Guardado hace un instante' : 'Guardado automáticamente'}
         </span>
       </div>
     </div>

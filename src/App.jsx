@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Shield } from 'lucide-react';
+import {
+  Menu,
+  Maximize2,
+  Minimize2,
+  AlertTriangle,
+  X
+} from 'lucide-react';
 import { PHASES, QUIZZES, LABS, RESOURCES, RESOURCE_CATEGORIES } from './data/roadmap.js';
 import { useCyberPathStorage } from './hooks/useLocalStorage.js';
 import {
@@ -8,9 +14,8 @@ import {
   getActivePhase,
   getTotalStudyTime
 } from './utils/progress.js';
-import HeaderDashboard from './components/HeaderDashboard.jsx';
-import PhaseCard from './components/PhaseCard.jsx';
-import LabModal from './components/LabModal.jsx';
+import Sidebar from './components/Sidebar.jsx';
+import PhaseWorkspace from './components/PhaseWorkspace.jsx';
 import StudyLog from './components/StudyLog.jsx';
 import ResourceCatalog from './components/ResourceCatalog.jsx';
 
@@ -30,22 +35,73 @@ export default function App() {
 
   const activePhaseId = activePhase.phase?.id ?? null;
 
-  const [expandedPhases, setExpandedPhases] = useState(() => ({
-    [activePhaseId ?? PHASES[0].id]: true
-  }));
-  const [activeLabId, setActiveLabId] = useState(null);
+  const [currentView, setCurrentView] = useState('phase');
+  const [selectedPhaseId, setSelectedPhaseId] = useState(
+    () => activePhaseId ?? PHASES[0].id
+  );
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isEthicsModalOpen, setIsEthicsModalOpen] = useState(false);
 
+  // Atajos de teclado nativos (1-5 fases, B bitácora, R recursos, F enfoque)
   useEffect(() => {
-    if (activePhaseId) {
-      setExpandedPhases((prev) => (prev[activePhaseId] ? prev : { ...prev, [activePhaseId]: true }));
-    }
-  }, [activePhaseId]);
+    function handleKeyDown(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
 
-  function handleToggleExpand(phaseId) {
-    setExpandedPhases((prev) => ({
-      ...prev,
-      [phaseId]: !prev[phaseId]
-    }));
+      const target = e.target;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        setIsEthicsModalOpen(false);
+        setIsMobileMenuOpen(false);
+        return;
+      }
+
+      if (e.key >= '1' && e.key <= '5') {
+        const idx = Number(e.key) - 1;
+        if (PHASES[idx]) {
+          setSelectedPhaseId(PHASES[idx].id);
+          setCurrentView('phase');
+          setIsMobileMenuOpen(false);
+        }
+        return;
+      }
+
+      const lower = e.key.toLowerCase();
+      if (lower === 'b') {
+        setCurrentView('log');
+        setIsMobileMenuOpen(false);
+      } else if (lower === 'r') {
+        setCurrentView('resources');
+        setIsMobileMenuOpen(false);
+      } else if (lower === 'f') {
+        setIsFocusMode((prev) => !prev);
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  function handleSelectPhase(phaseId) {
+    setSelectedPhaseId(phaseId);
+    setCurrentView('phase');
+    setIsMobileMenuOpen(false);
+  }
+
+  function handleSelectView(viewName) {
+    setCurrentView(viewName);
+    setIsMobileMenuOpen(false);
   }
 
   function handleToggleTask(taskId) {
@@ -132,85 +188,178 @@ export default function App() {
     }));
   }
 
-  const currentLab = activeLabId ? LABS[activeLabId] : null;
-  const isCurrentLabCompleted = Boolean(activeLabId && state.completedLabs?.[activeLabId]);
+  const currentPhase =
+    PHASES.find((p) => p.id === selectedPhaseId) ?? PHASES[0];
+  const currentPhaseProgress = getPhaseProgress(currentPhase, state, QUIZZES);
+
+  let breadcrumbLabel = `Módulo ${currentPhase.number} · ${currentPhase.title}`;
+  if (currentView === 'log') {
+    breadcrumbLabel = 'Herramientas · Bitácora de Estudio';
+  } else if (currentView === 'resources') {
+    breadcrumbLabel = 'Herramientas · Catálogo de Recursos';
+  }
 
   return (
-    <div className="app-shell">
-      <HeaderDashboard
+    <div className={`workspace-shell ${isFocusMode ? 'is-focus-mode' : ''}`}>
+      <Sidebar
+        phases={PHASES}
+        state={state}
+        quizzes={QUIZZES}
         globalProgress={globalProgress}
         activePhase={activePhase}
         studyTime={studyTime}
+        currentView={currentView}
+        selectedPhaseId={currentPhase.id}
+        isOpenMobile={isMobileMenuOpen}
+        onSelectPhase={handleSelectPhase}
+        onSelectView={handleSelectView}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
         onExportJson={exportStateJson}
         onValidateBackup={validateBackup}
         onConfirmImport={importValidatedState}
         onResetAll={resetState}
+        onOpenEthicsModal={() => setIsEthicsModalOpen(true)}
       />
 
-      <main className="section-block" aria-labelledby="roadmap-heading">
-        <div className="section-heading">
-          <h2 id="roadmap-heading">
-            <Shield size={20} />
-            Ruta de Aprendizaje (5 Fases)
-          </h2>
-          <p>Completa tareas, laboratorio y evaluación (≥ 80%) para cerrar cada fase.</p>
+      <div className="workspace-main">
+        <div className="topbar-utility">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="btn btn-sm mobile-menu-btn"
+              aria-label="Abrir navegación"
+              onClick={() => setIsMobileMenuOpen(true)}
+            >
+              <Menu size={16} strokeWidth={1.65} />
+              <span>Ruta</span>
+            </button>
+
+            <div className="topbar-breadcrumb">
+              <span>cyberpath</span>
+              <span>/</span>
+              <strong>{breadcrumbLabel}</strong>
+            </div>
+          </div>
+
+          <div className="topbar-right">
+            <span className="status-chip is-accent" title="Fase activa recomendada">
+              {activePhase.allCompleted ? 'Ruta completada' : `Activa: ${activePhase.phase?.number}`}
+            </span>
+
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              aria-pressed={isFocusMode}
+              onClick={() => setIsFocusMode((prev) => !prev)}
+              title="Alternar Modo Enfoque (Atajo: F)"
+            >
+              {isFocusMode ? (
+                <>
+                  <Minimize2 size={14} strokeWidth={1.65} />
+                  <span>Salir de Enfoque</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 size={14} strokeWidth={1.65} />
+                  <span>Enfoque</span>
+                </>
+              )}
+              <span className="kbd-hint">F</span>
+            </button>
+          </div>
         </div>
 
-        <div className="phases-list">
-          {PHASES.map((phase) => {
-            const progress = getPhaseProgress(phase, state, QUIZZES);
-            return (
-              <PhaseCard
-                key={phase.id}
-                phase={phase}
-                quiz={QUIZZES[phase.quizId]}
-                lab={LABS[phase.labId]}
-                progress={progress}
-                isActive={activePhaseId === phase.id}
-                isExpanded={Boolean(expandedPhases[phase.id])}
-                onToggleExpand={handleToggleExpand}
-                completedTasks={state.completedTasks}
-                onToggleTask={handleToggleTask}
-                noteText={state.notes?.[phase.id] ?? ''}
-                onChangeNote={handleChangeNote}
-                savedQuizResult={state.quizScores?.[phase.quizId]}
-                onSaveQuizAttempt={handleSaveQuizAttempt}
-                onOpenLab={setActiveLabId}
-                onToggleLabComplete={handleToggleLab}
-              />
-            );
-          })}
+        <main className="workspace-content">
+          {currentView === 'phase' && (
+            <PhaseWorkspace
+              phase={currentPhase}
+              quiz={QUIZZES[currentPhase.quizId]}
+              lab={LABS[currentPhase.labId]}
+              progress={currentPhaseProgress}
+              isActivePhase={activePhaseId === currentPhase.id}
+              completedTasks={state.completedTasks}
+              onToggleTask={handleToggleTask}
+              noteText={state.notes?.[currentPhase.id] ?? ''}
+              onChangeNote={handleChangeNote}
+              savedQuizResult={state.quizScores?.[currentPhase.quizId]}
+              onSaveQuizAttempt={handleSaveQuizAttempt}
+              onToggleLabComplete={handleToggleLab}
+            />
+          )}
+
+          {currentView === 'log' && (
+            <StudyLog
+              phases={PHASES}
+              studyLog={state.studyLog}
+              studyTime={studyTime}
+              onAddEntry={handleAddStudyEntry}
+              onDeleteEntry={handleDeleteStudyEntry}
+            />
+          )}
+
+          {currentView === 'resources' && (
+            <ResourceCatalog
+              resources={RESOURCES}
+              categories={RESOURCE_CATEGORIES}
+            />
+          )}
+        </main>
+      </div>
+
+      {isEthicsModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ethics-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsEthicsModalOpen(false);
+            }
+          }}
+        >
+          <div className="modal-panel">
+            <div className="modal-header">
+              <h3 id="ethics-modal-title">Marco Legal y Ético</h3>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                aria-label="Cerrar marco ético"
+                onClick={() => setIsEthicsModalOpen(false)}
+              >
+                <X size={16} strokeWidth={1.65} />
+              </button>
+            </div>
+
+            <div className="ethical-plaque">
+              <AlertTriangle size={18} strokeWidth={1.65} />
+              <div>
+                <strong>Uso 100 % educativo y defensivo:</strong> Toda práctica técnica con Nmap,
+                Wireshark o Kali Linux debe ejecutarse únicamente en tu propio equipo, máquinas
+                virtuales aisladas en VirtualBox (Host-Only / NAT Network) o plataformas autorizadas
+                como TryHackMe.
+              </div>
+            </div>
+
+            <p className="editorial-desc" style={{ marginTop: 0 }}>
+              Queda prohibido escanear, interceptar tráfico o realizar pruebas sobre redes públicas,
+              escolares, empresariales o de terceros sin autorización escrita explícita. CyberPath
+              almacena tu progreso únicamente en <code>localStorage</code> (
+              <code>cyberpath_state_v1</code>) y no sustituye certificaciones oficiales.
+            </p>
+
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setIsEthicsModalOpen(false)}
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
         </div>
-      </main>
-
-      <StudyLog
-        phases={PHASES}
-        studyLog={state.studyLog}
-        studyTime={studyTime}
-        onAddEntry={handleAddStudyEntry}
-        onDeleteEntry={handleDeleteStudyEntry}
-      />
-
-      <ResourceCatalog resources={RESOURCES} categories={RESOURCE_CATEGORIES} />
-
-      <LabModal
-        lab={currentLab}
-        isOpen={Boolean(currentLab)}
-        isCompleted={isCurrentLabCompleted}
-        onToggleComplete={handleToggleLab}
-        onClose={() => setActiveLabId(null)}
-      />
-
-      <footer className="app-footer">
-        <span>
-          <strong>CyberPath v1.0</strong> — Uso exclusivamente educativo, ético y defensivo. Practica
-          únicamente en equipos propios, máquinas virtuales aisladas o plataformas autorizadas.
-        </span>
-        <span>
-          Tus datos se guardan localmente en este navegador (<code>cyberpath_state_v1</code>);
-          exporta un respaldo JSON periódicamente.
-        </span>
-      </footer>
+      )}
     </div>
   );
 }
