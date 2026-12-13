@@ -30,9 +30,9 @@
 Cada fase solo llega al **100 %** cuando combinas teoría, práctica y validación (`Tareas + Laboratorio + Evaluación ≥ 80 %`):
 
 ```mermaid
-flowchart LR
-    F1["01. Redes y<br/>Wi-Fi Doméstico"] --> F2["02. Linux y<br/>Sistemas"]
-    F2 --> F3["03. Bases de<br/>Ciberseguridad"]
-    F3 --> F4["04. Herramientas<br/>de Seguridad"]
-    F4 --> F5["05. Laboratorios<br/>Prácticos"]
+flowchart TD
+    F1["01. Redes y Wi-Fi Doméstico"] --> F2["02. Linux y Sistemas"]
+    F2 --> F3["03. Bases de Ciberseguridad"]
+    F3 --> F4["04. Herramientas de Seguridad"]
+    F4 --> F5["05. Laboratorios Prácticos"]
 ```
