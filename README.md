@@ -11,6 +11,7 @@
   </p>
 
   <p>
+    <a href="https://cyberpath.proyecto.lol"><strong>Abrir CyberPath en vivo</strong></a> ·
     <a href="./docs/MANUAL_USUARIO.md">Manual de Usuario</a> ·
     <a href="./docs/MARCO_LEGAL_ETICO.md">Marco Legal y Ético</a> ·
     <a href="./docs/PLAN_PRUEBAS.md">Plan de Pruebas</a>
