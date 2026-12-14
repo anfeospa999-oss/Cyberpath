@@ -1,11 +1,11 @@
 :root {
-  --bg-canvas: #0A0B0E;
-  --bg-sidebar: #0F1116;
-  --bg-elevated: #161922;
-  --bg-terminal: #0B0D12;
+  --bg-canvas: #090A0D;
+  --bg-sidebar: #0E1015;
+  --bg-elevated: #141720;
+  --bg-terminal: #0A0C11;
   --bg-hover: rgba(255, 255, 255, 0.035);
-  --border-hairline: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-hairline: rgba(255, 255, 255, 0.065);
+  --border-strong: rgba(255, 255, 255, 0.13);
   --text-primary: #F4F4F5;
   --text-secondary: #9CA3AF;
   --text-muted: #6B7280;
@@ -19,6 +19,9 @@
   --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
@@ -83,7 +86,7 @@ a {
 }
 
 .sidebar {
-  width: 276px;
+  width: 272px;
   flex-shrink: 0;
   position: sticky;
   top: 0;
@@ -94,7 +97,7 @@ a {
   flex-direction: column;
   justify-content: space-between;
   overflow-y: auto;
-  transition: width 0.2s ease, opacity 0.2s ease;
+  transition: width 220ms var(--ease-out), opacity 180ms var(--ease-out);
   z-index: 40;
 }
 
@@ -260,7 +263,11 @@ a {
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 130ms var(--ease-out);
+}
+
+.rail-item-btn:active {
+  transform: scale(0.985);
 }
 
 .rail-item-btn:hover {
@@ -293,7 +300,7 @@ a {
   font-weight: 600;
   color: var(--text-muted);
   flex-shrink: 0;
-  transition: all 0.15s ease;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
 .rail-node.is-active {
@@ -763,7 +770,11 @@ a {
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 150ms ease, background-color 150ms ease, transform 130ms var(--ease-out);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn:hover:not(:disabled) {
@@ -945,8 +956,9 @@ a {
   content: '';
   width: 10px;
   height: 10px;
-  transform: scale(0);
-  transition: transform 0.12s ease;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out);
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
   background-color: #052622;
 }
@@ -957,6 +969,7 @@ a {
 }
 
 .issue-checkbox:checked::before {
+  opacity: 1;
   transform: scale(1);
 }
 
@@ -1634,6 +1647,41 @@ a {
 /* ==========================================================================
    Modales (Confirmación y Marco Ético)
    ========================================================================== */
+@keyframes tabPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tab-panel-enter {
+  animation: tabPanelEnter 160ms var(--ease-out);
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1644,6 +1692,7 @@ a {
   justify-content: center;
   padding: 1rem;
   z-index: 100;
+  animation: backdropFade 160ms ease-out;
 }
 
 .modal-panel {
@@ -1658,6 +1707,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  animation: modalScaleIn 180ms var(--ease-out);
 }
 
 .modal-header {
@@ -1694,7 +1744,7 @@ a {
     position: fixed;
     inset: 0 auto 0 0;
     transform: translateX(-100%);
-    transition: transform 0.22s ease;
+    transition: transform 240ms var(--ease-drawer);
     box-shadow: 12px 0 36px rgba(0, 0, 0, 0.6);
   }
 
@@ -1703,7 +1753,7 @@ a {
   }
 
   .workspace-shell.is-focus-mode .sidebar {
-    width: 276px;
+    width: 272px;
     opacity: 1;
     pointer-events: auto;
   }
@@ -1775,5 +1825,16 @@ a {
   .log-row-right {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

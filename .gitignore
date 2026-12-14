@@ -1,6 +1,9 @@
 node_modules/
 dist/
 .agents/
+.agent/
+.claude/
+.cursor/
 .env
 .env.*
 .DS_Store

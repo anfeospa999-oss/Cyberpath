@@ -15,7 +15,7 @@ const TABS = [
   { id: 'tasks', label: 'Ruta y Tareas', icon: ListChecks },
   { id: 'lab', label: 'Laboratorio', icon: FlaskConical },
   { id: 'quiz', label: 'Autoevaluación', icon: HelpCircle },
-  { id: 'notes', label: 'Cuaderno de Apuntes', icon: FileText }
+  { id: 'notes', label: 'Apuntes', icon: FileText }
 ];
 
 export default function PhaseWorkspace({
@@ -141,83 +141,85 @@ export default function PhaseWorkspace({
         })}
       </nav>
 
-      {activeTab === 'tasks' && (
-        <div className="tasks-container">
-          <div className="ethical-plaque" role="note">
-            <AlertTriangle size={18} strokeWidth={1.65} />
-            <div>
-              <strong>Alcance ético:</strong> {phase.ethicalNote}
-            </div>
-          </div>
-
-          <ul className="issue-list">
-            {phase.tasks.map((task) => {
-              const checked = Boolean(completedTasks?.[task.id]);
-              return (
-                <li key={task.id} className="issue-row">
-                  <label className="issue-label">
-                    <input
-                      type="checkbox"
-                      className="issue-checkbox"
-                      checked={checked}
-                      onChange={() => onToggleTask(task.id)}
-                    />
-                    <span className="issue-id">{task.id}</span>
-                    <span className={`issue-title ${checked ? 'is-done' : ''}`}>
-                      {task.title}
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-
-          {allTasksDone && !progress.labDone && (
-            <div className="next-step-strip">
+      <div key={activeTab} className="tab-panel-enter">
+        {activeTab === 'tasks' && (
+          <div className="tasks-container">
+            <div className="ethical-plaque" role="note">
+              <AlertTriangle size={18} strokeWidth={1.65} />
               <div>
-                <strong style={{ fontSize: '0.92rem' }}>
-                  Tareas de la fase completadas.
-                </strong>
-                <div className="eyebrow-meta">
-                  Siguiente paso recomendado: ejecuta el laboratorio guiado.
-                </div>
+                <strong>Alcance ético:</strong> {phase.ethicalNote}
               </div>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => setActiveTab('lab')}
-              >
-                <span>Ir al Laboratorio</span>
-                <ArrowRight size={14} strokeWidth={1.8} />
-              </button>
             </div>
-          )}
-        </div>
-      )}
 
-      {activeTab === 'lab' && (
-        <LabView
-          lab={lab}
-          isCompleted={progress.labDone}
-          onToggleComplete={onToggleLabComplete}
-        />
-      )}
+            <ul className="issue-list">
+              {phase.tasks.map((task) => {
+                const checked = Boolean(completedTasks?.[task.id]);
+                return (
+                  <li key={task.id} className="issue-row">
+                    <label className="issue-label">
+                      <input
+                        type="checkbox"
+                        className="issue-checkbox"
+                        checked={checked}
+                        onChange={() => onToggleTask(task.id)}
+                      />
+                      <span className="issue-id">{task.id}</span>
+                      <span className={`issue-title ${checked ? 'is-done' : ''}`}>
+                        {task.title}
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
 
-      {activeTab === 'quiz' && (
-        <PhaseQuiz
-          quiz={quiz}
-          savedResult={savedQuizResult}
-          onSaveQuizAttempt={onSaveQuizAttempt}
-        />
-      )}
+            {allTasksDone && !progress.labDone && (
+              <div className="next-step-strip">
+                <div>
+                  <strong style={{ fontSize: '0.92rem' }}>
+                    Tareas de la fase completadas.
+                  </strong>
+                  <div className="eyebrow-meta">
+                    Siguiente paso recomendado: ejecuta el laboratorio guiado.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => setActiveTab('lab')}
+                >
+                  <span>Ir al Laboratorio</span>
+                  <ArrowRight size={14} strokeWidth={1.8} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
-      {activeTab === 'notes' && (
-        <PhaseNotes
-          phase={phase}
-          noteText={noteText}
-          onChangeNote={onChangeNote}
-        />
-      )}
+        {activeTab === 'lab' && (
+          <LabView
+            lab={lab}
+            isCompleted={progress.labDone}
+            onToggleComplete={onToggleLabComplete}
+          />
+        )}
+
+        {activeTab === 'quiz' && (
+          <PhaseQuiz
+            quiz={quiz}
+            savedResult={savedQuizResult}
+            onSaveQuizAttempt={onSaveQuizAttempt}
+          />
+        )}
+
+        {activeTab === 'notes' && (
+          <PhaseNotes
+            phase={phase}
+            noteText={noteText}
+            onChangeNote={onChangeNote}
+          />
+        )}
+      </div>
     </>
   );
 }

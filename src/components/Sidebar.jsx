@@ -14,6 +14,14 @@ import {
 } from 'lucide-react';
 import { getPhaseProgress } from '../utils/progress.js';
 
+const SIDEBAR_PHASE_LABELS = {
+  'phase-1': 'Fundamentos de Redes',
+  'phase-2': 'Linux y Sistemas',
+  'phase-3': 'Ciberseguridad Base',
+  'phase-4': 'Herramientas de Red',
+  'phase-5': 'Labs Integradores'
+};
+
 function getLocalDateStamp() {
   const now = new Date();
   const year = now.getFullYear();
@@ -168,9 +176,9 @@ export default function Sidebar({
               <div className="brand-mark" aria-hidden="true">
                 <Shield size={17} strokeWidth={1.65} />
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <h1 className="brand-name">CyberPath</h1>
-                <span className="brand-tag">v1.0 · Cuaderno técnico</span>
+                <span className="brand-tag">v1.1 · Ruta técnica</span>
               </div>
             </div>
 
@@ -240,7 +248,9 @@ export default function Sidebar({
 
                       <div className="rail-info">
                         <div className="rail-title-row">
-                          <span className="rail-title">{phase.title}</span>
+                          <span className="rail-title">
+                            {SIDEBAR_PHASE_LABELS[phase.id] ?? phase.title}
+                          </span>
                           <span className={`rail-pct ${p.isComplete ? 'is-complete' : ''}`}>
                             {p.percentage}%
                           </span>
